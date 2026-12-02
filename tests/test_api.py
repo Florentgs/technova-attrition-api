@@ -69,3 +69,8 @@ def test_predict_champ_manquant():
 def test_predict_anciennete_incoherente():
     donnees = {**EMPLOYE, "annees_dans_l_entreprise": 10, "annee_experience_totale": 5}
     assert predire(donnees).status_code == 422
+
+
+def test_predict_poste_plus_ancien_que_entreprise():
+    donnees = {**EMPLOYE, "annees_dans_le_poste_actuel": 7, "annees_dans_l_entreprise": 6}
+    assert predire(donnees).status_code == 422
