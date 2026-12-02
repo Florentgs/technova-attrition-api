@@ -1,0 +1,82 @@
+# Intégration et déploiement continus
+# - à chaque push et à chaque pull request vers main : tests et rapport de couverture
+# - après les tests, à chaque push : déploiement dans l'environnement correspondant
+#   (branche feature/... -> dev, branche main -> test, tag v... -> prod)
+
+name: CI/CD
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests et couverture
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+
+      - name: Installation des dépendances
+        run: uv sync --frozen
+
+      - name: Tests et rapport de couverture
+        run: uv run pytest --cov=app --cov-report=term-missing --cov-report=html
+
+      - name: Publication du rapport de couverture
+        uses: actions/upload-artifact@v7
+        with:
+          name: rapport-couverture
+          path: htmlcov/
+
+  deploiement:
+    name: Déploiement
+    needs: tests
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: ${{ startsWith(github.ref, 'refs/tags/v') && 'prod' || github.ref == 'refs/heads/main' && 'test' || 'dev' }}
+
+    # base PostgreSQL de l'environnement
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+
+    # configuration lue par l'application (secrets propres à chaque environnement)
+    env:
+      APP_ENV: ${{ startsWith(github.ref, 'refs/tags/v') && 'prod' || github.ref == 'refs/heads/main' && 'test' || 'dev' }}
+      API_KEY: ${{ secrets.API_KEY }}
+      DATABASE_URL: postgresql+psycopg://technova_api:${{ secrets.DB_PASSWORD }}@localhost:5432/technova
+      ADMIN_DATABASE_URL: postgresql+psycopg://postgres:${{ secrets.POSTGRES_PASSWORD }}@localhost:5432/postgres
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+
+      - name: Installation des dépendances (sans les outils de test)
+        run: uv sync --frozen --no-dev
+
+      - name: Création de la base et insertion des employés
+        run: uv run python -m scripts.create_db
+
+      - name: Démarrage de l'API
+        run: nohup uv run uvicorn app.main:app --port 8000 > api.log 2>&1 &
+
+      - name: Vérification de l'API déployée
+        run: |
+          curl --fail --retry 15 --retry-delay 2 --retry-connrefused http://127.0.0.1:8000/health
+          curl --fail -X POST http://127.0.0.1:8000/predict \
+            -H "X-API-Key: $API_KEY" -H "Content-Type: application/json" -d @exemples/employe.json
+          code=$(curl -s -o /dev/null -w "%{http_code}" -X POST http://127.0.0.1:8000/predict \
+            -H "Content-Type: application/json" -d @exemples/employe.json)
+          test "$code" = "401"
