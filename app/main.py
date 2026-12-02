@@ -26,7 +26,7 @@ with open("models/model_info.json", encoding="utf-8") as f:
 app = FastAPI(
     title="TechNova Attrition API",
     description="Prédit le risque de démission d'un employé à partir de ses données RH.",
-    version="0.3.0",
+    version="1.0.0",
 )
 
 cle_api_header = APIKeyHeader(name="X-API-Key", auto_error=False)
@@ -42,7 +42,7 @@ def verifier_cle_api(cle: str | None = Depends(cle_api_header)):
 @app.get("/health")
 def health():
     """Vérifie que l'API fonctionne et indique la version du modèle chargé."""
-    return {"statut": "ok", "version_modele": infos_modele["version"]}
+    return {"statut": "ok", "version_modele": infos_modele["version"], "environnement": os.getenv("APP_ENV", "local")}
 
 
 @app.post("/predict", response_model=Prediction, dependencies=[Depends(verifier_cle_api)])

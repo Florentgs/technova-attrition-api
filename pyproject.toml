@@ -1,6 +1,6 @@
 [project]
 name = "technova-attrition-api"
-version = "0.1.0"
+version = "1.0.0"
 description = "API de prédiction du risque de démission des employés de TechNova Partners"
 readme = "README.md"
 requires-python = ">=3.12"
