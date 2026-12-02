@@ -44,7 +44,7 @@ La documentation interactive (Swagger) est disponible sur http://127.0.0.1:8000/
 
 ## Authentification et sécurité
 
-La route `/predict` demande une clé d'API, envoyée dans l'en-tête `X-API-Key`. Sans clé valide, l'API répond 401. Dans Swagger, la clé se renseigne avec le bouton **Authorize**.
+Les routes `/predict` et `/employes` demandent une clé d'API, envoyée dans l'en-tête `X-API-Key`. Sans clé valide, l'API répond 401. Dans Swagger, la clé se renseigne avec le bouton **Authorize**.
 
 La clé est stockée dans le fichier `.env`, qui n'est pas versionné (il est dans le `.gitignore`).
 
@@ -52,7 +52,7 @@ Les données envoyées sont vérifiées par Pydantic (types, bornes, valeurs aut
 
 Exemple d'appel avec curl :
 
-    curl -X POST http://127.0.0.1:8000/predict -H "X-API-Key: votre_cle" -H "Content-Type: application/json" -d @exemple.json
+    curl -X POST http://127.0.0.1:8000/predict -H "X-API-Key: votre_cle" -H "Content-Type: application/json" -d @exemples/employe.json
 
 ## Base de données
 
