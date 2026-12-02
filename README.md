@@ -123,6 +123,7 @@ Le pipeline GitHub Actions est décrit dans `.github/workflows/ci.yml` :
   - branche `feature/...` : environnement `dev` ;
   - branche `main` : environnement `test` ;
   - tag `v...` : environnement `prod`, après validation manuelle.
+- si la vérification réussit, le pipeline publie le paquet de l'application (code, modèle, dépendances figées) en artefact `application-dev`, `application-test` ou `application-prod`, prêt à être installé.
 
 Chaque environnement a sa propre clé d'API, stockée dans les secrets GitHub (`API_KEY`). Les mots de passe de la base (`POSTGRES_PASSWORD`, `DB_PASSWORD`) sont aussi des secrets : aucun secret n'est écrit dans le code.
 

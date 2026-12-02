@@ -80,3 +80,14 @@ jobs:
           code=$(curl -s -o /dev/null -w "%{http_code}" -X POST http://127.0.0.1:8000/predict \
             -H "Content-Type: application/json" -d @exemples/employe.json)
           test "$code" = "401"
+          
+      - name: Création du paquet de l'application
+        run: |
+          mkdir paquet
+          cp -r app models scripts data pyproject.toml uv.lock requirements.txt .env.example README.md paquet/
+
+      - name: Publication du paquet de l'application
+        uses: actions/upload-artifact@v7
+        with:
+          name: application-${{ env.APP_ENV }}
+          path: paquet/
