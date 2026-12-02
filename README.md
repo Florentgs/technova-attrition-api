@@ -1,4 +1,5 @@
 # TechNova Attrition API
+![CI/CD](https://github.com/Florentgs/technova-attrition-api/actions/workflows/ci.yml/badge.svg)
 
 Mise en production d'un modèle de machine learning qui prédit le risque de démission des employés de TechNova Partners.
 
@@ -44,7 +45,7 @@ La documentation interactive (Swagger) est disponible sur http://127.0.0.1:8000/
 
 ## Authentification et sécurité
 
-La route `/predict` demande une clé d'API, envoyée dans l'en-tête `X-API-Key`. Sans clé valide, l'API répond 401. Dans Swagger, la clé se renseigne avec le bouton **Authorize**.
+Les routes `/predict` et `/employes` demandent une clé d'API, envoyée dans l'en-tête `X-API-Key`. Sans clé valide, l'API répond 401. Dans Swagger, la clé se renseigne avec le bouton **Authorize**.
 
 La clé est stockée dans le fichier `.env`, qui n'est pas versionné (il est dans le `.gitignore`).
 
@@ -52,7 +53,7 @@ Les données envoyées sont vérifiées par Pydantic (types, bornes, valeurs aut
 
 Exemple d'appel avec curl :
 
-    curl -X POST http://127.0.0.1:8000/predict -H "X-API-Key: votre_cle" -H "Content-Type: application/json" -d @exemple.json
+    curl -X POST http://127.0.0.1:8000/predict -H "X-API-Key: votre_cle" -H "Content-Type: application/json" -d @exemples/employe.json
 
 ## Base de données
 
@@ -99,3 +100,37 @@ Exemples de requêtes et export des prédictions dans `exemples/predictions.csv`
 Réentraîner le modèle à partir de la base (employés dont on sait s'ils sont partis ou restés) :
 
     uv run python -m scripts.train --base
+
+## Déploiement
+
+L'API est déployée en local. Sur une nouvelle machine :
+
+1. Installer Git, uv et PostgreSQL.
+2. Cloner le dépôt et lancer `uv sync`.
+3. Créer le fichier `.env` à partir de `.env.example` (clé d'API et connexions à la base).
+4. Créer la base : `uv run python -m scripts.create_db`.
+5. Lancer l'API : `uv run uvicorn app.main:app`.
+
+La route `/health` indique la version du modèle et l'environnement (variable `APP_ENV`, `local` par défaut).
+
+## Intégration et déploiement continus
+
+Le pipeline GitHub Actions est décrit dans `.github/workflows/ci.yml` :
+
+- à chaque push et à chaque pull request vers `main`, les tests sont lancés et le rapport de couverture est publié (artefact `rapport-couverture`) ;
+- une pull request ne peut être fusionnée dans `main` que si les tests passent ;
+- après les tests, l'application est déployée dans l'environnement correspondant, puis vérifiée (`/health`, une prédiction, un appel refusé sans clé) :
+  - branche `feature/...` : environnement `dev` ;
+  - branche `main` : environnement `test` ;
+  - tag `v...` : environnement `prod`, après validation manuelle.
+
+Chaque environnement a sa propre clé d'API, stockée dans les secrets GitHub (`API_KEY`). Les mots de passe de la base (`POSTGRES_PASSWORD`, `DB_PASSWORD`) sont aussi des secrets : aucun secret n'est écrit dans le code.
+
+## Documentation du modèle
+
+Données, variables, performances, limites et protocole de mise à jour : [docs/modele.md](docs/modele.md).
+
+## Organisation du dépôt
+
+- une branche `feature/...` par fonctionnalité, fusionnée dans `main` par pull request ;
+- un tag par version : `v0.1.0` (modèle), `v0.2.0` (API), `v0.3.0` (base de données), `v1.0.0` (CI/CD et documentation).
